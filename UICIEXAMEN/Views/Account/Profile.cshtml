@@ -1,0 +1,92 @@
+﻿<!-- Views/Account/Profile.cshtml -->
+@model UICIEXAMEN.Models.User
+@{
+    ViewData["Title"] = "Mon profil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-lg border-0 rounded-lg">
+            <div class="card-header">
+                <h3 class="text-center font-weight-light my-4">
+                    <i class="fas fa-user-edit me-2"></i>
+                    Mon profil
+                </h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Profile" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="Email" />
+                    <input type="hidden" asp-for="Role" />
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="Prenom" class="form-control" placeholder="Prénom" />
+                                <label asp-for="Prenom">Prénom</label>
+                                <span asp-validation-for="Prenom" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="Nom" class="form-control" placeholder="Nom" />
+                                <label asp-for="Nom">Nom</label>
+                                <span asp-validation-for="Nom" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Email" class="form-control" readonly />
+                        <label asp-for="Email">Adresse email</label>
+                        <div class="form-text">L'email ne peut pas être modifié</div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Telephone" class="form-control" placeholder="Téléphone" />
+                        <label asp-for="Telephone">Téléphone</label>
+                        <span asp-validation-for="Telephone" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <select asp-for="Role" class="form-select" disabled>
+                            <option value="Client">Client</option>
+                            <option value="Ingenieur">Ingénieur</option>
+                            <option value="Admin">Administrateur</option>
+                        </select>
+                        <label asp-for="Role">Rôle</label>
+                        <div class="form-text">Le rôle ne peut pas être modifié</div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <small>
+                            <i class="fas fa-info-circle me-1"></i>
+                            Compte créé le : @Model.DateCreation.ToString("dd/MM/yyyy HH:mm")
+                        </small>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save me-2"></i>
+                            Enregistrer les modifications
+                        </button>
+                        <a asp-action="ChangePassword" class="btn btn-outline-warning">
+                            <i class="fas fa-key me-2"></i>
+                            Changer le mot de passe
+                        </a>
+                        <a asp-controller="Home" asp-action="Dashboard" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Retour au tableau de bord
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

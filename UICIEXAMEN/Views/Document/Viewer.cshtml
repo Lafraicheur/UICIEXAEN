@@ -1,0 +1,141 @@
+﻿<!-- Views/Document/Viewer.cshtml -->
+@model UICIEXAMEN.Models.DocumentProjet
+@{
+    ViewData["Title"] = $"Visualisation - {Model.NomFichier}";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-eye me-2"></i>
+        Visualisation du document
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">
+                <i class="fas fa-download me-1"></i>Télécharger
+            </a>
+            <button type="button" class="btn btn-sm btn-info" onclick="window.print()">
+                <i class="fas fa-print me-1"></i>Imprimer
+            </button>
+        </div>
+        <div class="btn-group">
+            <a asp-action="Index" asp-route-projetId="@Model.ProjetId" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour aux documents
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Informations du document -->
+    <div class="col-md-3">
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-info-circle me-2"></i>Informations
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Nom :</strong>
+                    <p class="mb-1">@Model.NomFichier</p>
+                </div>
+
+                <div class="mb-3">
+                    <strong>Type :</strong>
+                    <br>
+                    <span class="badge bg-@(Model.Type == UICIEXAMEN.Models.TypeDocument.Plan ? "info" :
+                                                                     Model.Type == UICIEXAMEN.Models.TypeDocument.Photo ? "success" :
+                                                                     Model.Type == UICIEXAMEN.Models.TypeDocument.Devis ? "warning" : "secondary")">
+                        @Model.Type
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <strong>Taille :</strong>
+                    <p class="mb-1">@UICIEXAMEN.Helpers.FileHelper.FormatFileSize(Model.TailleFichier)</p>
+                </div>
+
+                <div class="mb-3">
+                    <strong>Uploadé par :</strong>
+                    <p class="mb-1">@Model.UploadPar.Prenom @Model.UploadPar.Nom</p>
+                </div>
+
+                <div class="mb-3">
+                    <strong>Date d'upload :</strong>
+                    <p class="mb-1">@Model.DateUpload.ToString("dd/MM/yyyy HH:mm")</p>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <div class="mb-3">
+                        <strong>Description :</strong>
+                        <p class="mb-1">@Model.Description</p>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <strong>Projet :</strong>
+                    <p class="mb-1">
+                        <a asp-controller="Projet" asp-action="Details" asp-route-id="@Model.ProjetId"
+                           class="text-decoration-none">
+                            @Model.Projet.Nom
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visualisation du document -->
+    <div class="col-md-9">
+        <div class="card shadow">
+            <div class="card-body p-0">
+                @if (ViewBag.IsImage)
+                {
+                    <div class="text-center p-4">
+                        <img src="@Url.Action("Download", "Document", new { id = Model.Id })"
+                             alt="@Model.NomFichier" class="img-fluid" style="max-height: 80vh;">
+                    </div>
+                }
+                else if (ViewBag.IsPdf)
+                {
+                    <div class="pdf-viewer">
+                        <iframe src="@Url.Action("Download", "Document", new { id = Model.Id })"
+                                width="100%" height="600px"
+                                type="application/pdf">
+                            <p>Votre navigateur ne supporte pas l'affichage de PDF intégré.</p>
+                            <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-primary">
+                                Télécharger le PDF
+                            </a>
+                        </iframe>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5">
+                        <i class="fas @UICIEXAMEN.Helpers.FileHelper.GetFileIcon(Model.NomFichier) fa-4x text-muted mb-3"></i>
+                        <h4>Aperçu non disponible</h4>
+                        <p class="text-muted mb-4">
+                            Ce type de fichier ne peut pas être visualisé directement dans le navigateur.
+                        </p>
+                        <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-primary">
+                            <i class="fas fa-download me-2"></i>Télécharger le fichier
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .pdf-viewer iframe {
+            border: none;
+            border-radius: 0.375rem;
+        }
+
+
+    </style>
+}

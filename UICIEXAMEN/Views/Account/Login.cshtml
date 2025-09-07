@@ -1,0 +1,64 @@
+﻿<!-- Views/Account/Login.cshtml -->
+@model UICIEXAMEN.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Connexion";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-lg border-0 rounded-lg mt-5">
+            <div class="card-header">
+                <h3 class="text-center font-weight-light my-4">
+                    <i class="fas fa-sign-in-alt me-2"></i>
+                    Connexion
+                </h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Login" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Email" class="form-control" placeholder="nom@exemple.com" />
+                        <label asp-for="Email">Adresse email</label>
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="MotDePasse" class="form-control" placeholder="Mot de passe" />
+                        <label asp-for="MotDePasse">Mot de passe</label>
+                        <span asp-validation-for="MotDePasse" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="SeSouvenirDeMoi" class="form-check-input" />
+                        <label asp-for="SeSouvenirDeMoi" class="form-check-label">
+                            Se souvenir de moi
+                        </label>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            Se connecter
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center py-3">
+                <div class="small">
+                    Pas encore de compte?
+                    <a asp-action="Register" class="text-decoration-none">
+                        Créer un compte
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

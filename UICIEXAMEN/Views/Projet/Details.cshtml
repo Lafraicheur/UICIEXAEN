@@ -1,0 +1,567 @@
+﻿@model UICIEXAMEN.Models.Projet
+@{
+    ViewData["Title"] = $"Projet - {Model.Nom}";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-building me-2"></i>
+        @Model.Nom
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        @if (ViewBag.CanEdit)
+        {
+            <div class="btn-group me-2">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-warning">
+                    <i class="fas fa-edit me-1"></i>Modifier
+                </a>
+                <a asp-action="Calendar" asp-route-id="@Model.Id" class="btn btn-sm btn-info">
+                    <i class="fas fa-calendar me-1"></i>Calendrier
+                </a>
+                <a asp-controller="Document" asp-action="Index" asp-route-projetId="@Model.Id" class="btn btn-sm btn-secondary">
+                    <i class="fas fa-folder me-1"></i>Documents
+                </a>
+            </div>
+        }
+        <div class="btn-group">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Informations générales -->
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Informations générales
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="font-weight-bold text-primary">Description</h6>
+                        <p class="mb-4">@(Model.Description ?? "Aucune description fournie")</p>
+
+                        <h6 class="font-weight-bold text-primary">Adresse</h6>
+                        <p class="mb-4">
+                            @if (!string.IsNullOrEmpty(Model.Adresse))
+                            {
+                                <i class="fas fa-map-marker-alt me-2 text-danger"></i>
+                                @Model.Adresse
+                            }
+                            else
+                            {
+                                <span class="text-muted">Adresse non spécifiée</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="font-weight-bold text-primary">Statut</h6>
+                        <p class="mb-3">
+                            <span class="badge bg-@(Model.Status == UICIEXAMEN.Models.StatusProjet.EnCours ? "primary" :
+                                                                                     Model.Status == UICIEXAMEN.Models.StatusProjet.Termine ? "success" :
+                                                                                     Model.Status == UICIEXAMEN.Models.StatusProjet.EnAttente ? "warning" : "secondary") fs-6">
+                                @Model.Status
+                            </span>
+                        </p>
+
+                        <h6 class="font-weight-bold text-primary">Budget</h6>
+                        <p class="mb-3">
+                            <strong class="text-success fs-5">@Model.Budget.ToString("C")</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6 class="font-weight-bold text-primary">Date de début</h6>
+                        <p><i class="fas fa-calendar-plus me-2 text-success"></i>@Model.DateDebut.ToString("dd/MM/yyyy")</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="font-weight-bold text-primary">Date de fin prévue</h6>
+                        <p>
+                            @if (Model.DateFinPrevue.HasValue)
+                            {
+                                <i class="fas fa-calendar-check me-2 text-info"></i>
+                                @Model.DateFinPrevue.Value.ToString("dd/MM/yyyy")
+                                @if (Model.DateFinPrevue < DateTime.Now && Model.Status != UICIEXAMEN.Models.StatusProjet.Termine)
+                                {
+                                    <br>
+                            
+                                    <small class="text-danger"><i class="fas fa-exclamation-triangle"></i> Projet en retard</small>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">Non définie</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="font-weight-bold text-primary">Date de fin réelle</h6>
+                        <p>
+                            @if (Model.DateFinReelle.HasValue)
+                            {
+                                <i class="fas fa-flag-checkered me-2 text-success"></i>
+                                @Model.DateFinReelle.Value.ToString("dd/MM/yyyy")
+                            }
+                            else
+                            {
+                                <span class="text-muted">Projet en cours</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Étapes du projet -->
+        @if (Model.Etapes.Any())
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-tasks me-2"></i>
+                        Étapes du projet (@Model.Etapes.Count(e => e.Status == UICIEXAMEN.Models.StatusEtape.Termine)/@Model.Etapes.Count)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        @foreach (var etape in Model.Etapes.OrderBy(e => e.Ordre))
+                        {
+                            <div class="timeline-item @(etape.Status == UICIEXAMEN.Models.StatusEtape.Termine ? "completed" : etape.Status == UICIEXAMEN.Models.StatusEtape.EnCours ? "active" : "pending")">
+                                <div class="timeline-marker">
+                                    @if (etape.Status == UICIEXAMEN.Models.StatusEtape.Termine)
+                                    {
+                                        <i class="fas fa-check"></i>
+                                    }
+                                    else if (etape.Status == UICIEXAMEN.Models.StatusEtape.EnCours)
+                                    {
+                                        <i class="fas fa-play"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-clock"></i>
+                                    }
+                                </div>
+                                <div class="timeline-content">
+                                    <h6 class="mb-1">@etape.Nom</h6>
+                                    @if (!string.IsNullOrEmpty(etape.Description))
+                                    {
+                                        <p class="text-muted mb-2">@etape.Description</p>
+                                    }
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <small class="text-muted">
+                                                <i class="fas fa-calendar-alt me-1"></i>
+                                                Début: @etape.DateDebut.ToString("dd/MM/yyyy")
+                                            </small>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            @if (etape.DateFinPrevue.HasValue)
+                                            {
+                                                <small class="text-muted">
+                                                    <i class="fas fa-calendar-check me-1"></i>
+                                                    Fin prévue: @etape.DateFinPrevue.Value.ToString("dd/MM/yyyy")
+                                                </small>
+                                                @if (etape.DateFinPrevue < DateTime.Now && etape.Status != UICIEXAMEN.Models.StatusEtape.Termine)
+                                                {
+                                                    <br>
+                                    
+                                                    <small class="text-danger"><i class="fas fa-exclamation-triangle"></i> En retard</small>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
+                                    @if (etape.CoutPrevu.HasValue || etape.CoutReel.HasValue)
+                                    {
+                                        <div class="mt-2">
+                                            @if (etape.CoutPrevu.HasValue)
+                                            {
+                                                <small class="text-muted me-3">
+                                                    <i class="fas fa-euro-sign me-1"></i>
+                                                    Prévu: @etape.CoutPrevu.Value.ToString("C")
+                                                </small>
+                                            }
+                                            @if (etape.CoutReel.HasValue)
+                                            {
+                                                <small class="text-muted">
+                                                    <i class="fas fa-receipt me-1"></i>
+                                                    Réel: @etape.CoutReel.Value.ToString("C")
+                                                </small>
+                                            }
+                                        </div>
+                                    }
+                                    @if (ViewBag.CanEdit)
+                                    {
+                                        <div class="mt-2">
+                                            <div class="btn-group btn-group-sm">
+                                                @if (etape.Status != UICIEXAMEN.Models.StatusEtape.Termine)
+                                                {
+                                                    <button class="btn btn-outline-success btn-sm"
+                                                            onclick="updateEtapeStatus(@etape.Id, 'Termine')">
+                                                        <i class="fas fa-check me-1"></i>Terminer
+                                                    </button>
+                                                }
+                                                @if (etape.Status == UICIEXAMEN.Models.StatusEtape.EnAttente)
+                                                {
+                                                    <button class="btn btn-outline-primary btn-sm"
+                                                            onclick="updateEtapeStatus(@etape.Id, 'EnCours')">
+                                                        <i class="fas fa-play me-1"></i>Démarrer
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Équipe -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-users me-2"></i>
+                    Équipe du projet
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="me-3">
+                        <i class="fas fa-user-circle fa-2x text-info"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0">@Model.Client.Prenom @Model.Client.Nom</h6>
+                        <small class="text-muted">Client</small><br>
+                        <small class="text-muted">@Model.Client.Email</small>
+                    </div>
+                </div>
+
+                @if (Model.Ingenieur != null)
+                {
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="fas fa-hard-hat fa-2x text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">@Model.Ingenieur.Prenom @Model.Ingenieur.Nom</h6>
+                            <small class="text-muted">Ingénieur</small><br>
+                            <small class="text-muted">@Model.Ingenieur.Email</small>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-user-plus fa-2x mb-2"></i>
+                        <p class="mb-0">Aucun ingénieur assigné</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Documents récents -->
+        @if (Model.Documents.Any())
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-folder me-2"></i>
+                        Documents récents
+                    </h6>
+                    <a asp-controller="Document" asp-action="Index" asp-route-projetId="@Model.Id" class="btn btn-sm btn-outline-primary">
+                        Voir tout
+                    </a>
+                </div>
+                <div class="card-body">
+                    @foreach (var doc in Model.Documents.Take(5))
+                    {
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="me-2">
+                                <i class="fas @UICIEXAMEN.Helpers.FileHelper.GetFileIcon(doc.NomFichier) text-muted"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-0">@doc.NomFichier</h6>
+                                <small class="text-muted">
+                                    @UICIEXAMEN.Helpers.FileHelper.FormatFileSize(doc.TailleFichier) -
+                                    @UICIEXAMEN.Helpers.DateHelper.GetRelativeTime(doc.DateUpload)
+                                </small>
+                            </div>
+                            <div>
+                                <a asp-controller="Document" asp-action="Download" asp-route-id="@doc.Id"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Commentaires -->
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-comments me-2"></i>
+                    Commentaires
+                </h6>
+            </div>
+            <div class="card-body">
+                <!-- Formulaire d'ajout de commentaire -->
+                <div class="mb-3">
+                    <textarea class="form-control" id="nouveauCommentaire" rows="3" placeholder="Ajouter un commentaire..."></textarea>
+                    <button class="btn btn-primary btn-sm mt-2" onclick="ajouterCommentaire(@Model.Id)">
+                        <i class="fas fa-paper-plane me-1"></i>Publier
+                    </button>
+                </div>
+
+                <!-- Liste des commentaires -->
+                <div id="listeCommentaires">
+                    @if (Model.Commentaires.Any())
+                    {
+                        @foreach (var commentaire in Model.Commentaires.Take(5))
+                        {
+                            <div class="border-bottom pb-2 mb-2">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <h6 class="mb-1">@commentaire.Auteur.Prenom @commentaire.Auteur.Nom</h6>
+                                    <small class="text-muted">@UICIEXAMEN.Helpers.DateHelper.GetRelativeTime(commentaire.DateCreation)</small>
+                                </div>
+                                <p class="mb-0">@commentaire.Contenu</p>
+                            </div>
+                        }
+                        @if (Model.Commentaires.Count > 5)
+                        {
+                            <div class="text-center">
+                                <small class="text-muted">Et @(Model.Commentaires.Count - 5) commentaire(s) de plus...</small>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-comment fa-2x mb-2"></i>
+                            <p class="mb-0">Aucun commentaire</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Section pour créer des étapes si elles n'existent pas *@
+        @if (!Model.Etapes.Any() && ViewBag.CanEdit)
+        {
+            <div class="alert alert-info alert-dismissible fade show mt-3" role="alert">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Aucune étape définie pour ce projet.</strong>
+                Voulez-vous créer les étapes par défaut du processus de construction ?
+                <div class="mt-2">
+                    <button type="button" class="btn btn-primary btn-sm me-2" onclick="creerEtapesDefaut(@Model.Id)">
+                        <i class="fas fa-plus me-1"></i>Créer les étapes par défaut
+                    </button>
+                    <a asp-action="AddEtape" asp-route-projetId="@Model.Id" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-plus me-1"></i>Ajouter une étape manuelle
+                    </a>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        @* Bouton pour ajouter des étapes même s'il y en a déjà *@
+        @if (ViewBag.CanEdit)
+        {
+            <div class="d-flex justify-content-end mb-3">
+                <div class="btn-group">
+                    <a asp-action="AddEtape" asp-route-projetId="@Model.Id" class="btn btn-sm btn-success">
+                        <i class="fas fa-plus me-1"></i>Ajouter une étape
+                    </a>
+                    @* @if (Model.Etapes.Any())
+                    {
+                        <a asp-action="Timeline" asp-route-id="@Model.Id" class="btn btn-sm btn-info">
+                            <i class="fas fa-timeline me-1"></i>Vue Timeline
+                        </a>
+                    } *@
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+            padding-left: 20px;
+        }
+
+        .timeline-item:before {
+            content: '';
+            position: absolute;
+            left: -30px;
+            top: 0;
+            bottom: -30px;
+            width: 2px;
+            background-color: #dee2e6;
+        }
+
+        .timeline-item:last-child:before {
+            display: none;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            left: -40px;
+            top: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: white;
+        }
+
+        .timeline-item.completed .timeline-marker {
+            background-color: #28a745;
+        }
+
+        .timeline-item.active .timeline-marker {
+            background-color: #007bff;
+        }
+
+        .timeline-item.pending .timeline-marker {
+            background-color: #6c757d;
+        }
+
+        .border-left-primary {
+            border-left: 0.25rem solid #4e73df !important;
+        }
+
+        .border-left-success {
+            border-left: 0.25rem solid #1cc88a !important;
+        }
+
+        .border-left-info {
+            border-left: 0.25rem solid #36b9cc !important;
+        }
+
+        .border-left-warning {
+            border-left: 0.25rem solid #f6c23e !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+                function creerEtapesDefaut(projetId) {
+            if (!confirm('Voulez-vous créer les étapes par défaut du processus de construction ? Cette action créera 8 étapes standards.')) {
+                return;
+            }
+
+            // Afficher un indicateur de chargement
+            var btnCreer = event.target;
+            var originalText = btnCreer.innerHTML;
+            btnCreer.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Création en cours...';
+            btnCreer.disabled = true;
+
+            $.post('@Url.Action("CreateDefaultEtapes", "Projet")', {
+                projetId: projetId,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            })
+            .done(function(response) {
+                if (response.success) {
+                    // Recharger la page pour afficher les nouvelles étapes
+                    location.reload();
+                } else {
+                    alert('Erreur: ' + response.message);
+                    btnCreer.innerHTML = originalText;
+                    btnCreer.disabled = false;
+                }
+            })
+            .fail(function() {
+                alert('Erreur de communication avec le serveur');
+                btnCreer.innerHTML = originalText;
+                btnCreer.disabled = false;
+            });
+        }
+
+        function updateEtapeStatus(etapeId, status) {
+            if (!confirm('Êtes-vous sûr de vouloir modifier le statut de cette étape ?')) {
+                return;
+            }
+
+            $.post('@Url.Action("UpdateEtapeStatus", "Projet")', {
+                etapeId: etapeId,
+                status: status,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            })
+            .done(function(response) {
+                if (response.success) {
+                    location.reload();
+                } else {
+                    alert('Erreur: ' + response.message);
+                }
+            })
+            .fail(function() {
+                alert('Erreur de communication avec le serveur');
+            });
+        }
+
+        function ajouterCommentaire(projetId) {
+            var contenu = $('#nouveauCommentaire').val().trim();
+            if (!contenu) {
+                alert('Veuillez saisir un commentaire');
+                return;
+            }
+
+            $.post('@Url.Action("AddComment", "Projet")', {
+                projetId: projetId,
+                contenu: contenu,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            })
+            .done(function(response) {
+                if (response.success) {
+                    $('#nouveauCommentaire').val('');
+                    // Ajouter le commentaire à la liste
+                    var nouveauCommentaire = `
+                        <div class="border-bottom pb-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h6 class="mb-1">${response.comment.auteur}</h6>
+                                <small class="text-muted">${response.comment.date}</small>
+                            </div>
+                            <p class="mb-0">${response.comment.contenu}</p>
+                        </div>
+                    `;
+                    $('#listeCommentaires').prepend(nouveauCommentaire);
+                } else {
+                    alert('Erreur: ' + response.message);
+                }
+            })
+            .fail(function() {
+                alert('Erreur de communication avec le serveur');
+            });
+        }
+    </script>
+    @Html.AntiForgeryToken()
+}

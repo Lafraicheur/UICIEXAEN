@@ -1,0 +1,106 @@
+﻿<!-- Views/Account/Register.cshtml -->
+@model UICIEXAMEN.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Inscription";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-lg border-0 rounded-lg mt-5">
+            <div class="card-header">
+                <h3 class="text-center font-weight-light my-4">
+                    <i class="fas fa-user-plus me-2"></i>
+                    Créer un compte
+                </h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Register" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="Prenom" class="form-control" placeholder="Prénom" />
+                                <label asp-for="Prenom">Prénom</label>
+                                <span asp-validation-for="Prenom" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="Nom" class="form-control" placeholder="Nom" />
+                                <label asp-for="Nom">Nom</label>
+                                <span asp-validation-for="Nom" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Email" class="form-control" placeholder="nom@exemple.com" />
+                        <label asp-for="Email">Adresse email</label>
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Telephone" class="form-control" placeholder="Téléphone" />
+                        <label asp-for="Telephone">Téléphone (optionnel)</label>
+                        <span asp-validation-for="Telephone" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <select asp-for="Role" class="form-select">
+                            <option value="">-- Sélectionnez votre rôle --</option>
+                            <option value="Client">Client</option>
+                            <option value="Ingenieur">Ingénieur</option>
+                        </select>
+                        <label asp-for="Role">Rôle</label>
+                        <span asp-validation-for="Role" class="text-danger"></span>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="MotDePasse" class="form-control" placeholder="Mot de passe" />
+                                <label asp-for="MotDePasse">Mot de passe</label>
+                                <span asp-validation-for="MotDePasse" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="ConfirmerMotDePasse" class="form-control" placeholder="Confirmer" />
+                                <label asp-for="ConfirmerMotDePasse">Confirmer le mot de passe</label>
+                                <span asp-validation-for="ConfirmerMotDePasse" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <small>
+                            <i class="fas fa-info-circle me-1"></i>
+                            Le mot de passe doit contenir au moins 6 caractères.
+                        </small>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>
+                            Créer le compte
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center py-3">
+                <div class="small">
+                    Déjà un compte?
+                    <a asp-action="Login" class="text-decoration-none">
+                        Se connecter
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

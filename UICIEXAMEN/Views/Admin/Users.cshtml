@@ -1,0 +1,243 @@
+﻿<!-- Views/Admin/Users.cshtml -->
+@model List<UICIEXAMEN.Models.User>
+@{
+    ViewData["Title"] = "Gestion des utilisateurs";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-users me-2"></i>
+        Gestion des utilisateurs
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-primary">
+                <i class="fas fa-user-plus me-1"></i>Nouvel utilisateur
+            </a>
+        </div>
+        <div class="btn-group">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <input type="text" class="form-control" id="searchInput" placeholder="Rechercher un utilisateur...">
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" id="roleFilter">
+            <option value="">Tous les rôles</option>
+            <option value="Admin">Administrateurs</option>
+            <option value="Ingenieur">Ingénieurs</option>
+            <option value="Client">Clients</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" id="statusFilter">
+            <option value="">Tous les statuts</option>
+            <option value="true">Actifs</option>
+            <option value="false">Inactifs</option>
+        </select>
+    </div>
+    <div class="col-md-2 text-end">
+        <span class="badge bg-primary fs-6">@Model.Count utilisateur(s)</span>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="usersTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Utilisateur</th>
+                        <th>Email</th>
+                        <th>Rôle</th>
+                        <th>Statut</th>
+                        <th>Date création</th>
+                        <th>Dernière connexion</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.OrderByDescending(u => u.DateCreation))
+                    {
+                        <tr data-role="@user.Role" data-status="@user.EstActif.ToString().ToLower()"
+                            data-search="@(user.Prenom + " " + user.Nom + " " + user.Email).ToLower()">
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <div class="avatar-circle bg-@(user.Role == UICIEXAMEN.Models.UserRole.Admin ? "warning" :
+                                                                                                                   user.Role == UICIEXAMEN.Models.UserRole.Ingenieur ? "primary" : "info")">
+                                        <i class="fas fa-@(user.Role == UICIEXAMEN.Models.UserRole.Admin ? "crown" :
+                                                                                                         user.Role == UICIEXAMEN.Models.UserRole.Ingenieur ? "hard-hat" : "user")"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <strong>@user.Prenom @user.Nom</strong>
+                                    @if (!string.IsNullOrEmpty(user.Telephone))
+                                        {
+                                            <br>
+                                    
+                                            <small class="text-muted"><i class="fas fa-phone me-1"></i>@user.Telephone</small>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <a href="mailto:@user.Email" class="text-decoration-none">@user.Email</a>
+                            </td>
+                            <td>
+                                <span class="badge bg-@(user.Role == UICIEXAMEN.Models.UserRole.Admin ? "warning" :
+                                                                                             user.Role == UICIEXAMEN.Models.UserRole.Ingenieur ? "primary" : "info")">
+                                @user.Role
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-@(user.EstActif ? "success" : "danger")" id="status-@user.Id">
+                                @(user.EstActif ? "Actif" : "Inactif")
+                            </span>
+                        </td>
+                        <td>
+                            @user.DateCreation.ToString("dd/MM/yyyy")
+                            <br><small class="text-muted">@UICIEXAMEN.Helpers.DateHelper.GetRelativeTime(user.DateCreation)</small>
+                        </td>
+                        <td>
+                            @{
+                                    var dernierLog = user.LogsAcces?.Where(l => l.Succes).OrderByDescending(l => l.DateTentative).FirstOrDefault();
+                                }
+                                @if (dernierLog != null)
+                                {
+                                    @dernierLog.DateTentative.ToString("dd/MM/yyyy")
+                                    <br>
+                            
+                                    <small class="text-muted">@UICIEXAMEN.Helpers.DateHelper.GetRelativeTime(dernierLog.DateTentative)</small>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Jamais</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    @{
+                                        var currentUserIdString = ViewContext.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                                        var isCurrentUser = user.Id.ToString() == currentUserIdString;
+                                    }
+
+                                    <button type="button" class="btn btn-sm btn-outline-@(user.EstActif ? "warning" : "success")"
+                                            onclick="toggleUserStatus(@user.Id)"
+                                            id="toggle-@user.Id"
+                                            @(isCurrentUser ? "disabled" : "")>
+                                        <i class="fas fa-@(user.EstActif ? "pause" : "play")"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-info"
+                                            onclick="viewUserProjects(@user.Id)">
+                                        <i class="fas fa-building"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            onclick="viewUserLogs(@user.Id)">
+                                        <i class="fas fa-history"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .avatar-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Filtrage et recherche
+            function filterTable() {
+                const searchTerm = $('#searchInput').val().toLowerCase();
+                const roleFilter = $('#roleFilter').val();
+                const statusFilter = $('#statusFilter').val();
+
+                $('#usersTable tbody tr').each(function() {
+                    const row = $(this);
+                    const searchData = row.data('search') || '';
+                    const role = row.data('role') || '';
+                    const status = row.data('status') || '';
+
+                    const matchesSearch = searchData.includes(searchTerm);
+                    const matchesRole = !roleFilter || role === roleFilter;
+                    const matchesStatus = !statusFilter || status === statusFilter;
+
+                    if (matchesSearch && matchesRole && matchesStatus) {
+                        row.show();
+                    } else {
+                        row.hide();
+                    }
+                });
+            }
+
+            $('#searchInput, #roleFilter, #statusFilter').on('keyup change', filterTable);
+        });
+
+        function toggleUserStatus(userId) {
+            if (!confirm('Êtes-vous sûr de vouloir modifier le statut de cet utilisateur ?')) {
+                return;
+            }
+
+            $.post('@Url.Action("ToggleUserStatus")', {
+                userId: userId,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            })
+            .done(function(response) {
+                if (response.success) {
+                    const statusBadge = $('#status-' + userId);
+                    const toggleBtn = $('#toggle-' + userId);
+
+                    if (response.isActive) {
+                        statusBadge.removeClass('bg-danger').addClass('bg-success').text('Actif');
+                        toggleBtn.removeClass('btn-outline-success').addClass('btn-outline-warning')
+                               .html('<i class="fas fa-pause"></i>');
+                    } else {
+                        statusBadge.removeClass('bg-success').addClass('bg-danger').text('Inactif');
+                        toggleBtn.removeClass('btn-outline-warning').addClass('btn-outline-success')
+                               .html('<i class="fas fa-play"></i>');
+                    }
+
+                    EHousing.showMessage(response.message, 'success');
+                } else {
+                    EHousing.showMessage('Erreur: ' + response.message, 'danger');
+                }
+            })
+            .fail(function() {
+                EHousing.showMessage('Erreur de communication', 'danger');
+            });
+        }
+
+        function viewUserProjects(userId) {
+            window.location.href = '/Projet?userId=' + userId;
+        }
+
+        function viewUserLogs(userId) {
+            window.location.href = '/Admin/Logs?userId=' + userId;
+        }
+    </script>
+    @Html.AntiForgeryToken()
+}

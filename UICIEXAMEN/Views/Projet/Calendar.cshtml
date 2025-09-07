@@ -1,0 +1,339 @@
+﻿<!-- Views/Projet/Calendar.cshtml -->
+@model List<UICIEXAMEN.Models.EtapeProjet>
+@{
+    ViewData["Title"] = "Calendrier du projet";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-calendar me-2"></i>
+        Calendrier des étapes
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnVueCalendrier">
+                <i class="fas fa-calendar-alt me-1"></i>Vue calendrier
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnVueTimeline">
+                <i class="fas fa-list me-1"></i>Vue timeline
+            </button>
+        </div>
+        <div class="btn-group">
+            <a asp-action="Details" asp-route-id="@ViewBag.ProjetId" class="btn btn-sm btn-info">
+                <i class="fas fa-arrow-left me-1"></i>Retour au projet
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Vue Calendrier -->
+<div id="vueCalendrier" class="card shadow mb-4">
+    <div class="card-header">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-calendar-alt me-2"></i>
+            Calendrier des étapes
+        </h6>
+    </div>
+    <div class="card-body">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- Vue Timeline -->
+<div id="vueTimeline" class="card shadow" style="display: none;">
+    <div class="card-header">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-list me-2"></i>
+            Timeline des étapes
+        </h6>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="timeline">
+                @foreach (var etape in Model.OrderBy(e => e.Ordre))
+                {
+                    <div class="timeline-item @(etape.Status == UICIEXAMEN.Models.StatusEtape.Termine ? "completed" : etape.Status == UICIEXAMEN.Models.StatusEtape.EnCours ? "active" : "pending")">
+                        <div class="timeline-marker">
+                            @if (etape.Status == UICIEXAMEN.Models.StatusEtape.Termine)
+                            {
+                                <i class="fas fa-check"></i>
+                            }
+                            else if (etape.Status == UICIEXAMEN.Models.StatusEtape.EnCours)
+                            {
+                                <i class="fas fa-play"></i>
+                            }
+                            else
+                            {
+                                <i class="fas fa-clock"></i>
+                            }
+                        </div>
+                        <div class="timeline-content">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5 class="mb-1">@etape.Nom</h5>
+                                    @if (!string.IsNullOrEmpty(etape.Description))
+                                    {
+                                        <p class="text-muted mb-2">@etape.Description</p>
+                                    }
+                                </div>
+                                <div class="col-md-4 text-end">
+                                    <span class="badge bg-@(etape.Status == UICIEXAMEN.Models.StatusEtape.Termine ? "success" : etape.Status == UICIEXAMEN.Models.StatusEtape.EnCours ? "primary" : "secondary")">
+                                        @etape.Status
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="row mt-2">
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar-plus me-1"></i>
+                                        <strong>Début:</strong><br>
+                                        @etape.DateDebut.ToString("dd/MM/yyyy")
+                                    </small>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar-check me-1"></i>
+                                        <strong>Fin prévue:</strong><br>
+                                        @if (etape.DateFinPrevue.HasValue)
+                                        {
+                                            @etape.DateFinPrevue.Value.ToString("dd/MM/yyyy")
+                                            @if (etape.DateFinPrevue < DateTime.Now && etape.Status != UICIEXAMEN.Models.StatusEtape.Termine)
+                                            {
+                                                <br>
+                                
+                                                <span class="text-danger"><i class="fas fa-exclamation-triangle"></i> En retard</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span>Non définie</span>
+                                        }
+                                    </small>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-flag-checkered me-1"></i>
+                                        <strong>Fin réelle:</strong><br>
+                                        @if (etape.DateFinReelle.HasValue)
+                                        {
+                                            @etape.DateFinReelle.Value.ToString("dd/MM/yyyy")
+                                        }
+                                        else
+                                        {
+                                            <span>Non terminé</span>
+                                        }
+                                    </small>
+                                </div>
+                                <div class="col-md-3">
+                                    @{
+                                        var duree = etape.DateFinPrevue.HasValue
+                                        ? (etape.DateFinPrevue.Value - etape.DateDebut).Days
+                                        : 0;
+                                    }
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock me-1"></i>
+                                        <strong>Durée prévue:</strong><br>
+                                        @(duree > 0 ? $"{duree} jour(s)" : "Non définie")
+                                    </small>
+                                </div>
+                            </div>
+
+                            @if (etape.CoutPrevu.HasValue || etape.CoutReel.HasValue)
+                            {
+                                <div class="row mt-2">
+                                    @if (etape.CoutPrevu.HasValue)
+                                    {
+                                        <div class="col-md-6">
+                                            <small class="text-muted">
+                                                <i class="fas fa-euro-sign me-1"></i>
+                                                <strong>Coût prévu:</strong> @etape.CoutPrevu.Value.ToString("C")
+                                            </small>
+                                        </div>
+                                    }
+                                    @if (etape.CoutReel.HasValue)
+                                    {
+                                        <div class="col-md-6">
+                                            <small class="text-muted">
+                                                <i class="fas fa-receipt me-1"></i>
+                                                <strong>Coût réel:</strong> @etape.CoutReel.Value.ToString("C")
+                                            </small>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-tasks fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">Aucune étape définie</h4>
+                <p class="text-muted">Les étapes de ce projet n'ont pas encore été créées.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Légende -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="fas fa-info-circle me-2"></i>Légende
+                </h6>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="timeline-marker completed me-2" style="position: relative; left: 0; top: 0;">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <span>Étape terminée</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="timeline-marker active me-2" style="position: relative; left: 0; top: 0;">
+                                <i class="fas fa-play"></i>
+                            </div>
+                            <span>Étape en cours</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="timeline-marker pending me-2" style="position: relative; left: 0; top: 0;">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <span>Étape en attente</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 40px;
+            padding-left: 20px;
+        }
+
+            .timeline-item:before {
+                content: '';
+                position: absolute;
+                left: -30px;
+                top: 0;
+                bottom: -40px;
+                width: 2px;
+                background-color: #dee2e6;
+            }
+
+            .timeline-item:last-child:before {
+                display: none;
+            }
+
+        .timeline-marker {
+            position: absolute;
+            left: -40px;
+            top: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: white;
+            z-index: 1;
+        }
+
+        .timeline-item.completed .timeline-marker {
+            background-color: #28a745;
+        }
+
+        .timeline-item.active .timeline-marker {
+            background-color: #007bff;
+        }
+
+        .timeline-item.pending .timeline-marker {
+            background-color: #6c757d;
+        }
+
+        .timeline-content {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        #calendar {
+            height: 600px;
+        }
+
+        .fc-event {
+            font-size: 12px;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        var calendarEvents = @Html.Raw(ViewBag.CalendarEvents);
+
+        $(document).ready(function() {
+            // Initialiser FullCalendar
+            var calendarEl = document.getElementById('calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'fr',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,listWeek'
+                },
+                events: calendarEvents,
+                eventClick: function(info) {
+                    alert('Étape: ' + info.event.title + '\nStatut: ' + info.event.extendedProps.status +
+                          (info.event.extendedProps.description ? '\nDescription: ' + info.event.extendedProps.description : ''));
+                },
+                eventDidMount: function(info) {
+                    // Ajouter une tooltip
+                    info.el.setAttribute('title', info.event.title +
+                        (info.event.extendedProps.description ? '\n' + info.event.extendedProps.description : ''));
+                },
+                height: 'auto'
+            });
+
+            calendar.render();
+
+            // Gestion des boutons de vue
+            $('#btnVueCalendrier').click(function() {
+                $('#vueCalendrier').show();
+                $('#vueTimeline').hide();
+                $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+                $('#btnVueTimeline').removeClass('btn-secondary').addClass('btn-outline-secondary');
+                calendar.render(); // Rafraîchir le calendrier
+            });
+
+            $('#btnVueTimeline').click(function() {
+                $('#vueCalendrier').hide();
+                $('#vueTimeline').show();
+                $(this).removeClass('btn-outline-secondary').addClass('btn-secondary');
+                $('#btnVueCalendrier').removeClass('btn-primary').addClass('btn-outline-primary');
+            });
+        });
+    </script>
+}

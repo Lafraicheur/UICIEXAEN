@@ -1,0 +1,113 @@
+﻿<!-- Views/Projet/AddEtape.cshtml -->
+@model UICIEXAMEN.Models.ViewModels.EtapeProjetViewModel
+@{
+    ViewData["Title"] = "Ajouter une étape";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-plus me-2"></i>
+        Ajouter une étape
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group">
+            <a asp-action="Details" asp-route-id="@Model.ProjetId" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour au projet
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tasks me-2"></i>
+                    Projet : @ViewBag.ProjetNom
+                </h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddEtape" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-4"></div>
+
+                    <input type="hidden" asp-for="ProjetId" />
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="form-floating mb-3">
+                                <input asp-for="Nom" class="form-control" placeholder="Nom de l'étape" required />
+                                <label asp-for="Nom">Nom de l'étape *</label>
+                                <span asp-validation-for="Nom" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-floating mb-3">
+                                <select asp-for="Status" class="form-select">
+                                    <option value="EnAttente">En attente</option>
+                                    <option value="EnCours">En cours</option>
+                                    <option value="Termine">Terminé</option>
+                                </select>
+                                <label asp-for="Status">Statut</label>
+                                <span asp-validation-for="Status" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <textarea asp-for="Description" class="form-control" placeholder="Description" style="height: 100px;"></textarea>
+                        <label asp-for="Description">Description</label>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="DateDebut" class="form-control" type="date" required />
+                                <label asp-for="DateDebut">Date de début *</label>
+                                <span asp-validation-for="DateDebut" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="DateFinPrevue" class="form-control" type="date" />
+                                <label asp-for="DateFinPrevue">Date de fin prévue</label>
+                                <span asp-validation-for="DateFinPrevue" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="CoutPrevu" class="form-control" type="number" step="0.01" min="0" />
+                                <label asp-for="CoutPrevu">Coût prévu (€)</label>
+                                <span asp-validation-for="CoutPrevu" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="CoutReel" class="form-control" type="number" step="0.01" min="0" />
+                                <label asp-for="CoutReel">Coût réel (€)</label>
+                                <span asp-validation-for="CoutReel" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="Details" asp-route-id="@Model.ProjetId" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times me-1"></i>Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>Ajouter l'étape
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

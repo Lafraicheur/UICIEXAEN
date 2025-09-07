@@ -1,0 +1,381 @@
+﻿<!-- Views/Admin/Logs.cshtml -->
+@model List<UICIEXAMEN.Models.LogAcces>
+@{
+    ViewData["Title"] = "Logs d'accès";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-list me-2"></i>
+        Logs d'accès système
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-warning" onclick="cleanOldLogs()">
+                <i class="fas fa-broom me-1"></i>Nettoyer les logs
+            </button>
+            <button type="button" class="btn btn-sm btn-info" onclick="exportLogs()">
+                <i class="fas fa-download me-1"></i>Exporter CSV
+            </button>
+        </div>
+        <div class="btn-group">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Statistiques -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="text-white-50 small">Total logs</div>
+                        <div class="text-lg font-weight-bold">@Model.Count</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-list fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="text-white-50 small">Succès</div>
+                        <div class="text-lg font-weight-bold">@Model.Count(l => l.Succes)</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="text-white-50 small">Échecs</div>
+                        <div class="text-lg font-weight-bold">@Model.Count(l => !l.Succes)</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-times-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="text-white-50 small">Utilisateurs uniques</div>
+                        <div class="text-lg font-weight-bold">@Model.Where(l => l.User != null).Select(l => l.User.Id).Distinct().Count()</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <input type="text" class="form-control" id="searchInput" placeholder="Rechercher par email ou IP...">
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" id="statusFilter">
+            <option value="">Tous les statuts</option>
+            <option value="true">Succès</option>
+            <option value="false">Échecs</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input type="date" class="form-control" id="dateFrom" placeholder="Date de début">
+    </div>
+    <div class="col-md-2">
+        <input type="date" class="form-control" id="dateTo" placeholder="Date de fin">
+    </div>
+    <div class="col-md-2">
+        <button type="button" class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+            <i class="fas fa-times me-1"></i>Reset
+        </button>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="card shadow">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="logsTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date/Heure</th>
+                            <th>Utilisateur</th>
+                            <th>Email tenté</th>
+                            <th>Adresse IP</th>
+                            <th>Statut</th>
+                            <th>Raison échec</th>
+                            <th>Navigateur</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model)
+                        {
+                            <tr data-success="@log.Succes.ToString().ToLower()"
+                                data-search="@((log.EmailTentative ?? "") + " " + log.AdresseIP).ToLower()"
+                                data-date="@log.DateTentative.ToString("yyyy-MM-dd")">
+                                <td>
+                                    <div>
+                                        <strong>@log.DateTentative.ToString("dd/MM/yyyy")</strong>
+                                        <br><small class="text-muted">@log.DateTentative.ToString("HH:mm:ss")</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (log.User != null)
+                                    {
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-2">
+                                                <span class="badge bg-@(log.User.Role == UICIEXAMEN.Models.UserRole.Admin ? "warning" :
+                                                                                                                             log.User.Role == UICIEXAMEN.Models.UserRole.Ingenieur ? "primary" : "info")">
+                                        @log.User.Role
+                                    </span>
+                                </div>
+                                <div>
+                                    <strong>@log.User.Prenom @log.User.Nom</strong>
+                                    <br><small class="text-muted">@log.User.Email</small>
+                                </div>
+                            </div>
+                                                        }
+                                    else
+                                    {
+                                        <span class="text-muted">Utilisateur inconnu</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(log.EmailTentative))
+                                    {
+                                        <code>@log.EmailTentative</code>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">N/A</span>
+                                    }
+                                </td>
+                                <td>
+                                    <code>@log.AdresseIP</code>
+                                    <br><small class="text-muted">
+                                        <a href="https://whois.net/ip-address-lookup/@log.AdresseIP" target="_blank" class="text-decoration-none">
+                                            <i class="fas fa-external-link-alt"></i> Whois
+                                        </a>
+                                    </small>
+                                </td>
+                                <td>
+                                    @if (log.Succes)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check me-1"></i>Succès
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times me-1"></i>Échec
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(log.RaisonEchec))
+                                    {
+                                        <span class="text-danger">@log.RaisonEchec</span>
+                                    }
+                                    else if (log.Succes)
+                                    {
+                                        <span class="text-success">Connexion réussie</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Non spécifiée</span>
+                                    }
+                                </td>
+                                <td>
+                                    <small class="text-muted" title="@log.UserAgent">
+                                        @{
+                                            var userAgent = log.UserAgent;
+                                            if (userAgent.Contains("Chrome"))
+                                            {
+                                                <i class="fab fa-chrome me-1"></i>
+                                            }
+                                            else if (userAgent.Contains("Firefox"))
+                                            {
+
+                                                <i class="fab fa-firefox me-1"></i>
+                                            }
+                                            else if (userAgent.Contains("Safari"))
+                                            {
+
+                                                <i class="fab fa-safari me-1"></i>
+                                            }
+                                            else if (userAgent.Contains("Edge"))
+                                            {
+
+                                                <i class="fab fa-edge me-1"></i>
+                                            }
+                                            else
+                                            {
+
+                                                <i class="fas fa-globe me-1"></i>
+                                            }
+
+                                            var shortAgent = userAgent.Length > 30 ? userAgent.Substring(0, 30) + "..." : userAgent;
+                                        }
+                                        @shortAgent
+                                    </small>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (ViewBag.TotalPages > 1)
+    {
+        <nav aria-label="Navigation des logs" class="mt-4">
+            <ul class="pagination justify-content-center">
+                @if (ViewBag.CurrentPage > 1)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-route-page="@(ViewBag.CurrentPage - 1)">Précédent</a>
+                    </li>
+                }
+
+                @for (int i = Math.Max(1, ViewBag.CurrentPage - 2); i <= Math.Min(ViewBag.TotalPages, ViewBag.CurrentPage + 2); i++)
+                {
+                    <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                        <a class="page-link" asp-route-page="@i">@i</a>
+                    </li>
+                }
+
+                @if (ViewBag.CurrentPage < ViewBag.TotalPages)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-route-page="@(ViewBag.CurrentPage + 1)">Suivant</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}
+else
+{
+    <div class="text-center py-5">
+        <i class="fas fa-list fa-4x text-muted mb-3"></i>
+        <h3 class="text-muted">Aucun log trouvé</h3>
+        <p class="text-muted">Il n'y a aucun log d'accès pour la période sélectionnée.</p>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Filtrage
+            function filterLogs() {
+                const searchTerm = $('#searchInput').val().toLowerCase();
+                const statusFilter = $('#statusFilter').val();
+                const dateFrom = $('#dateFrom').val();
+                const dateTo = $('#dateTo').val();
+
+                $('#logsTable tbody tr').each(function() {
+                    const row = $(this);
+                    const searchData = row.data('search') || '';
+                    const success = row.data('success') || '';
+                    const logDate = row.data('date') || '';
+
+                    const matchesSearch = searchData.includes(searchTerm);
+                    const matchesStatus = !statusFilter || success === statusFilter;
+                    const matchesDateFrom = !dateFrom || logDate >= dateFrom;
+                    const matchesDateTo = !dateTo || logDate <= dateTo;
+
+                    if (matchesSearch && matchesStatus && matchesDateFrom && matchesDateTo) {
+                        row.show();
+                    } else {
+                        row.hide();
+                    }
+                });
+            }
+
+            $('#searchInput, #statusFilter, #dateFrom, #dateTo').on('input change', filterLogs);
+        });
+
+        function resetFilters() {
+            $('#searchInput').val('');
+            $('#statusFilter').val('');
+            $('#dateFrom').val('');
+            $('#dateTo').val('');
+            $('#logsTable tbody tr').show();
+        }
+
+        function cleanOldLogs() {
+            const days = prompt('Supprimer les logs de plus de combien de jours ?', '90');
+            if (days && !isNaN(days) && parseInt(days) > 0) {
+                if (confirm(`Êtes-vous sûr de vouloir supprimer les logs de plus de ${days} jours ?`)) {
+                    $.post('@Url.Action("CleanOldLogs")', {
+                        days: parseInt(days),
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    })
+                    .done(function(response) {
+                        location.reload();
+                    })
+                    .fail(function() {
+                        EHousing.showMessage('Erreur lors de la suppression des logs', 'danger');
+                    });
+                }
+            }
+        }
+
+        function exportLogs() {
+            // Simple export CSV côté client
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Date,Heure,Utilisateur,Email,IP,Succès,Raison\n";
+
+            $('#logsTable tbody tr:visible').each(function() {
+                const cells = $(this).find('td');
+                const row = [
+                    $(cells[0]).find('strong').text(), // Date
+                    $(cells[0]).find('small').text(), // Heure
+                    $(cells[1]).find('strong').text() || 'Inconnu', // Utilisateur
+                    $(cells[2]).find('code').text() || 'N/A', // Email
+                    $(cells[3]).find('code').text(), // IP
+                    $(cells[4]).find('.badge').text(), // Statut
+                    $(cells[5]).text().trim() // Raison
+                ];
+                csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `logs_ehousing_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+    @Html.AntiForgeryToken()
+}

@@ -1,0 +1,113 @@
+﻿<!-- Views/Home/Index.cshtml (Remplacer le contenu existant) -->
+@{
+    ViewData["Title"] = "Accueil";
+}
+
+<div class="hero-section bg-primary text-white py-5 mb-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">
+                    <i class="fas fa-home me-3"></i>E-Housing
+                </h1>
+                <p class="lead mb-4">
+                    Plateforme sécurisée de gestion de projets immobiliers.
+                    Suivez vos constructions, gérez vos documents et collaborez efficacement.
+                </p>
+                <div class="d-grid gap-2 d-md-flex">
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-light btn-lg me-md-2">
+                        <i class="fas fa-sign-in-alt me-2"></i>Se connecter
+                    </a>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-user-plus me-2"></i>S'inscrire
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <i class="fas fa-building display-1 opacity-75"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2 class="mb-4">Fonctionnalités principales</h2>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-project-diagram fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Gestion de projets</h5>
+                    <p class="card-text">
+                        Créez et suivez vos projets de construction avec un calendrier détaillé des étapes.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-upload fa-3x text-success mb-3"></i>
+                    <h5 class="card-title">Documents sécurisés</h5>
+                    <p class="card-text">
+                        Upload et gestion sécurisée de vos plans, photos et devis avec contrôle d'accès.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-3x text-info mb-3"></i>
+                    <h5 class="card-title">Collaboration</h5>
+                    <p class="card-text">
+                        Travaillez en équipe avec différents rôles : clients, ingénieurs et administrateurs.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-shield-alt text-warning me-2"></i>
+                        Sécurité renforcée
+                    </h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success me-2"></i>Protection contre les injections SQL</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Authentification forte</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Gestion des sessions sécurisées</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Contrôle d'accès par rôles</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-chart-line text-primary me-2"></i>
+                        Suivi avancé
+                    </h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success me-2"></i>Journal de bord détaillé</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Historique des modifications</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Notifications internes</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Calendrier des étapes</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,351 @@
+﻿<!-- Views/Document/Upload.cshtml - VERSION CORRIGÉE -->
+@{
+    ViewData["Title"] = "Upload de documents";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-upload me-2"></i>
+        Upload de documents
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group">
+            <a asp-action="Index" asp-route-projetId="@ViewBag.ProjetId" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour aux documents
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-folder me-2"></i>
+                    Projet : @ViewBag.ProjetNom
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Zone de glisser-déposer -->
+                <div class="file-upload-area mb-4" id="dropZone">
+                    <div class="text-center py-5">
+                        <i class="fas fa-cloud-upload-alt fa-4x text-muted mb-3"></i>
+                        <h4>Glissez-déposez vos fichiers ici</h4>
+                        <p class="text-muted">ou cliquez pour sélectionner</p>
+                        <input type="file" class="d-none" id="fileInput" multiple
+                               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
+                        <button type="button" class="btn btn-primary" id="browseButton">
+                            <i class="fas fa-folder-open me-2"></i>Parcourir les fichiers
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Formulaire d'upload -->
+                <form asp-action="Upload" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <input type="hidden" name="projetId" value="@ViewBag.ProjetId" />
+
+                    <!-- Informations sur les fichiers sélectionnés -->
+                    <div id="selectedFiles" style="display: none;">
+                        <h6 class="mb-3">Fichiers sélectionnés :</h6>
+                        <div id="filesList" class="mb-4"></div>
+                    </div>
+
+                    <!-- Métadonnées communes -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <select name="type" class="form-select" required>
+                                    <option value="">-- Sélectionnez le type --</option>
+                                    <option value="Plan">Plan</option>
+                                    <option value="Photo">Photo</option>
+                                    <option value="Devis">Devis</option>
+                                    <option value="Contrat">Contrat</option>
+                                    <option value="Autre">Autre</option>
+                                </select>
+                                <label>Type de document *</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input name="description" class="form-control" placeholder="Description" maxlength="300">
+                                <label>Description (optionnelle)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Barre de progression -->
+                    <div class="progress mb-3" id="uploadProgress" style="display: none;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated"
+                             role="progressbar" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Boutons d'action -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="Index" asp-route-projetId="@ViewBag.ProjetId"
+                           class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times me-1"></i>Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="uploadBtn" disabled>
+                            <i class="fas fa-upload me-1"></i>Uploader les fichiers
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Informations -->
+                <div class="alert alert-info mt-4">
+                    <h6><i class="fas fa-info-circle me-2"></i>Informations importantes :</h6>
+                    <ul class="mb-0">
+                        <li><strong>Taille maximale :</strong> @ViewBag.MaxFileSizeFormatted par fichier</li>
+                        <li><strong>Types autorisés :</strong> PDF, Images (JPG, PNG), Documents Office</li>
+                        <li><strong>Sécurité :</strong> Tous les fichiers sont analysés avant stockage</li>
+                        <li><strong>Multiple :</strong> Vous pouvez sélectionner plusieurs fichiers à la fois</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .file-upload-area {
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+        }
+
+            .file-upload-area:hover {
+                border-color: #007bff;
+                background-color: rgba(0, 123, 255, 0.05);
+            }
+
+            .file-upload-area.drag-over {
+                border-color: #28a745;
+                background-color: rgba(40, 167, 69, 0.05);
+            }
+
+        .file-item {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+            .file-item.invalid {
+                border-color: #dc3545;
+                background: #fff5f5;
+            }
+
+            .file-item.valid {
+                border-color: #28a745;
+                background: #f8fff4;
+            }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let selectedFiles = [];
+            const maxFileSize = @ViewBag.MaxFileSize;
+            const allowedTypes = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx', '.xls', '.xlsx'];
+
+            // CORRECTION: Gérer le clic sur le bouton browse de manière sécurisée
+            $('#browseButton').on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $('#fileInput')[0].click(); // Utiliser [0].click() au lieu de .click()
+            });
+
+            // CORRECTION: Gérer le clic sur la zone de drop
+            $('#dropZone').on('click', function(e) {
+                // Vérifier si le clic vient du bouton browse
+                if ($(e.target).closest('#browseButton').length > 0) {
+                    return; // Laisser le bouton gérer le clic
+                }
+
+                // Sinon, déclencher la sélection de fichier
+                e.preventDefault();
+                e.stopPropagation();
+                $('#fileInput')[0].click();
+            });
+
+            // Gestion du glisser-déposer
+            $('#dropZone').on('dragover dragenter', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).addClass('drag-over');
+            });
+
+            $('#dropZone').on('dragleave dragend', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).removeClass('drag-over');
+            });
+
+            $('#dropZone').on('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).removeClass('drag-over');
+
+                const files = e.originalEvent.dataTransfer.files;
+                handleFiles(files);
+            });
+
+            // Gestion de la sélection de fichiers
+            $('#fileInput').on('change', function(e) {
+                handleFiles(this.files);
+            });
+
+            function handleFiles(files) {
+                selectedFiles = Array.from(files);
+                displaySelectedFiles();
+                validateFiles();
+            }
+
+            function displaySelectedFiles() {
+                const container = $('#filesList');
+                container.empty();
+
+                if (selectedFiles.length === 0) {
+                    $('#selectedFiles').hide();
+                    return;
+                }
+
+                $('#selectedFiles').show();
+
+                selectedFiles.forEach((file, index) => {
+                    const sizeFormatted = formatFileSize(file.size);
+                    const isValid = validateSingleFile(file);
+                    const itemClass = isValid ? 'valid' : 'invalid';
+                    const statusIcon = isValid ? 'fa-check-circle text-success' : 'fa-times-circle text-danger';
+                    const fileIcon = getFileIcon(file.name);
+
+                    const fileItem = $(`
+                        <div class="file-item ${itemClass}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center flex-grow-1">
+                                    <i class="fas ${fileIcon} me-2"></i>
+                                    <div>
+                                        <strong>${file.name}</strong>
+                                        <br><small class="text-muted">${sizeFormatted}</small>
+                                        ${!isValid ? '<br><small class="text-danger">Fichier non valide</small>' : ''}
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <i class="fas ${statusIcon} me-2"></i>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFile(${index})">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+
+                    container.append(fileItem);
+                });
+            }
+
+            function validateFiles() {
+                const allValid = selectedFiles.length > 0 &&
+                                selectedFiles.every(file => validateSingleFile(file));
+                $('#uploadBtn').prop('disabled', !allValid);
+            }
+
+            function validateSingleFile(file) {
+                const extension = '.' + file.name.split('.').pop().toLowerCase();
+                return file.size <= maxFileSize && allowedTypes.includes(extension);
+            }
+
+            // Fonction globale pour supprimer un fichier
+            window.removeFile = function(index) {
+                selectedFiles.splice(index, 1);
+                displaySelectedFiles();
+                validateFiles();
+            };
+
+            // Soumission du formulaire avec AJAX
+            $('#uploadForm').on('submit', function(e) {
+                e.preventDefault();
+
+                if (selectedFiles.length === 0) {
+                    alert('Veuillez sélectionner au moins un fichier');
+                    return;
+                }
+
+                const formData = new FormData(this);
+
+                // Ajouter les fichiers sélectionnés
+                selectedFiles.forEach(file => {
+                    formData.append('file', file);
+                });
+
+                // Afficher la progression
+                $('#uploadProgress').show();
+                $('#uploadBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Upload en cours...');
+
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    xhr: function() {
+                        const xhr = new window.XMLHttpRequest();
+                        xhr.upload.addEventListener("progress", function(evt) {
+                            if (evt.lengthComputable) {
+                                const percentComplete = (evt.loaded / evt.total) * 100;
+                                $('#uploadProgress .progress-bar').css('width', percentComplete + '%');
+                            }
+                        }, false);
+                        return xhr;
+                    },
+                    success: function(response) {
+                        UICIEXAMEN.showMessage('Fichier(s) uploadé(s) avec succès !', 'success');
+                        window.location.href = '@Url.Action("Index", new { projetId = ViewBag.ProjetId })';
+                    },
+                    error: function(xhr) {
+                        $('#uploadProgress').hide();
+                        $('#uploadBtn').prop('disabled', false).html('<i class="fas fa-upload me-1"></i>Uploader les fichiers');
+
+                        let errorMessage = 'Erreur lors de l\'upload';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        }
+
+                        UICIEXAMEN.showMessage('Erreur: ' + errorMessage, 'danger');
+                    }
+                });
+            });
+
+            // Utilitaires
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function getFileIcon(fileName) {
+                const extension = fileName.split('.').pop().toLowerCase();
+                switch (extension) {
+                    case 'pdf': return 'fa-file-pdf text-danger';
+                    case 'doc':
+                    case 'docx': return 'fa-file-word text-primary';
+                    case 'xls':
+                    case 'xlsx': return 'fa-file-excel text-success';
+                    case 'jpg':
+                    case 'jpeg':
+                    case 'png': return 'fa-file-image text-info';
+                    default: return 'fa-file text-muted';
+                }
+            }
+        });
+    </script>
+}

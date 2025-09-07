@@ -1,0 +1,339 @@
+﻿<!-- Views/Document/Index.cshtml -->
+@model List<UICIEXAMEN.Models.DocumentProjet>
+@{
+    ViewData["Title"] = "Documents du projet";
+}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-folder me-2"></i>
+        Documents - @ViewBag.ProjetNom
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        @if (ViewBag.CanUpload)
+        {
+            <div class="btn-group me-2">
+                <a asp-action="Upload" asp-route-projetId="@ViewBag.ProjetId" class="btn btn-sm btn-primary">
+                    <i class="fas fa-upload me-1"></i>Uploader un document
+                </a>
+            </div>
+        }
+        <div class="btn-group">
+            <a asp-controller="Projet" asp-action="Details" asp-route-id="@ViewBag.ProjetId" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour au projet
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <input type="text" class="form-control" id="searchInput" placeholder="Rechercher un document...">
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" id="typeFilter">
+            <option value="">Tous les types</option>
+            <option value="Plan">Plans</option>
+            <option value="Photo">Photos</option>
+            <option value="Devis">Devis</option>
+            <option value="Contrat">Contrats</option>
+            <option value="Autre">Autres</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" id="sortBy">
+            <option value="date">Date (récent)</option>
+            <option value="name">Nom A-Z</option>
+            <option value="size">Taille</option>
+            <option value="type">Type</option>
+        </select>
+    </div>
+    <div class="col-md-3 text-end">
+        <small class="text-muted">
+            @Model.Count document(s) • Taille max: @ViewBag.MaxFileSizeFormatted
+        </small>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <!-- Vue grille (par défaut) -->
+    <div id="gridView" class="row">
+        @foreach (var document in Model)
+        {
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4" data-type="@document.Type" data-search="@document.NomFichier.ToLower()" data-date="@document.DateUpload.Ticks" data-size="@document.TailleFichier">
+                <div class="card h-100 shadow-sm document-card">
+                    <div class="card-header bg-transparent border-0 text-center py-3">
+                        @if (UICIEXAMEN.Helpers.FileHelper.IsImageFile(document.NomFichier))
+                        {
+                            <div class="document-preview">
+                                <img src="@Url.Action("Download", "Document", new { id = document.Id })"
+                                     alt="@document.NomFichier" class="img-fluid rounded" style="max-height: 80px;">
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="document-icon">
+                                <i class="fas @UICIEXAMEN.Helpers.FileHelper.GetFileIcon(document.NomFichier) fa-3x text-primary"></i>
+                            </div>
+                        }
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title text-truncate" title="@document.NomFichier">
+                            @document.NomFichier
+                        </h6>
+                        <div class="mb-2">
+                            <span class="badge bg-@(document.Type == UICIEXAMEN.Models.TypeDocument.Plan ? "info" :
+                                                                                     document.Type == UICIEXAMEN.Models.TypeDocument.Photo ? "success" :
+                                                                                     document.Type == UICIEXAMEN.Models.TypeDocument.Devis ? "warning" : "secondary")">
+                        @document.Type
+                    </span>
+                </div>
+                @if (!string.IsNullOrEmpty(document.Description))
+                        {
+                            <p class="card-text small text-muted">
+                                @(document.Description.Length > 50 ? document.Description.Substring(0, 50) + "..." : document.Description)
+                            </p>
+                        }
+                        <div class="document-meta">
+                            <small class="text-muted d-block">
+                                <i class="fas fa-weight me-1"></i>@UICIEXAMEN.Helpers.FileHelper.FormatFileSize(document.TailleFichier)
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="fas fa-user me-1"></i>@document.UploadPar.Prenom @document.UploadPar.Nom
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="fas fa-calendar me-1"></i>@UICIEXAMEN.Helpers.DateHelper.GetRelativeTime(document.DateUpload)
+                            </small>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="btn-group w-100" role="group">
+                            <a asp-action="Download" asp-route-id="@document.Id"
+                               class="btn btn-outline-primary btn-sm" title="Télécharger">
+                                <i class="fas fa-download"></i>
+                            </a>
+                            <a asp-action="Viewer" asp-route-id="@document.Id"
+                               class="btn btn-outline-info btn-sm" title="Visualiser">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            @if (ViewBag.CanUpload)
+                            {
+                                <button type="button" class="btn btn-outline-danger btn-sm"
+                                        onclick="DocumentManager.delete(@document.Id)" title="Supprimer">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Vue liste (masquée par défaut) -->
+    <div id="listView" class="card shadow" style="display: none;">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nom</th>
+                            <th>Type</th>
+                            <th>Taille</th>
+                            <th>Uploadé par</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var document in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas @UICIEXAMEN.Helpers.FileHelper.GetFileIcon(document.NomFichier) me-2"></i>
+                                        <div>
+                                            <strong>@document.NomFichier</strong>
+                                            @if (!string.IsNullOrEmpty(document.Description))
+                                            {
+                                                <br>
+                                    
+                                                <small class="text-muted">@document.Description</small>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-@(document.Type == UICIEXAMEN.Models.TypeDocument.Plan ? "info" :
+                                                                                                     document.Type == UICIEXAMEN.Models.TypeDocument.Photo ? "success" :
+                                                                                                     document.Type == UICIEXAMEN.Models.TypeDocument.Devis ? "warning" : "secondary")">
+                                @document.Type
+                            </span>
+                        </td>
+                        <td>@UICIEXAMEN.Helpers.FileHelper.FormatFileSize(document.TailleFichier)</td>
+                        <td>@document.UploadPar.Prenom @document.UploadPar.Nom</td>
+                        <td>@document.DateUpload.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a asp-action="Download" asp-route-id="@document.Id"
+                                   class="btn btn-outline-primary btn-sm" title="Télécharger">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                <a asp-action="Viewer" asp-route-id="@document.Id"
+                                   class="btn btn-outline-info btn-sm" title="Visualiser">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                @if (ViewBag.CanUpload)
+                                        {
+                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                    onclick="DocumentManager.delete(@document.Id)" title="Supprimer">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Boutons de vue -->
+    <div class="fixed-bottom-right">
+        <div class="btn-group-vertical" role="group">
+            <button type="button" class="btn btn-primary" id="gridViewBtn" title="Vue grille">
+                <i class="fas fa-th-large"></i>
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="listViewBtn" title="Vue liste">
+                <i class="fas fa-list"></i>
+            </button>
+        </div>
+    </div>
+}
+else
+{
+    <div class="text-center py-5">
+        <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+        <h3 class="text-muted">Aucun document</h3>
+        <p class="text-muted mb-4">Ce projet ne contient encore aucun document.</p>
+        @if (ViewBag.CanUpload)
+        {
+            <a asp-action="Upload" asp-route-projetId="@ViewBag.ProjetId" class="btn btn-primary">
+                <i class="fas fa-upload me-2"></i>Uploader le premier document
+            </a>
+        }
+    </div>
+}
+
+@section Styles {
+    <style>
+        .document-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+            .document-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            }
+
+        .document-icon {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .document-preview {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fixed-bottom-right {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .document-meta small {
+            line-height: 1.4;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Gestion des vues
+            $('#gridViewBtn').click(function() {
+                $('#gridView').show();
+                $('#listView').hide();
+                $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+                $('#listViewBtn').removeClass('btn-primary').addClass('btn-outline-primary');
+            });
+
+            $('#listViewBtn').click(function() {
+                $('#gridView').hide();
+                $('#listView').show();
+                $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+                $('#gridViewBtn').removeClass('btn-primary').addClass('btn-outline-primary');
+            });
+
+            // Filtrage et recherche
+            function filterDocuments() {
+                const searchTerm = $('#searchInput').val().toLowerCase();
+                const typeFilter = $('#typeFilter').val();
+
+                $('.col-lg-3').each(function() {
+                    const card = $(this);
+                    const searchData = card.data('search') || '';
+                    const type = card.data('type') || '';
+
+                    const matchesSearch = searchData.includes(searchTerm);
+                    const matchesType = !typeFilter || type === typeFilter;
+
+                    if (matchesSearch && matchesType) {
+                        card.show();
+                    } else {
+                        card.hide();
+                    }
+                });
+            }
+
+            $('#searchInput, #typeFilter').on('input change', filterDocuments);
+
+            // Tri
+            $('#sortBy').change(function() {
+                const sortBy = $(this).val();
+                const container = $('#gridView');
+                const items = container.children('.col-lg-3').get();
+
+                items.sort(function(a, b) {
+                    const $a = $(a);
+                    const $b = $(b);
+
+                    switch (sortBy) {
+                        case 'date':
+                            return $b.data('date') - $a.data('date');
+                        case 'name':
+                            return $a.data('search').localeCompare($b.data('search'));
+                        case 'size':
+                            return $b.data('size') - $a.data('size');
+                        case 'type':
+                            return $a.data('type').localeCompare($b.data('type'));
+                        default:
+                            return 0;
+                    }
+                });
+
+                container.empty().append(items);
+            });
+        });
+    </script>
+}
