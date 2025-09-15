@@ -142,6 +142,10 @@ function updateNotificationsList(notifications) {
 }
 
 function getNotificationIcon(type) {
+    if (!type || typeof type !== 'string') {
+        return 'fas fa-info-circle text-info';
+    }
+    
     switch (type.toLowerCase()) {
         case 'success': return 'fas fa-check-circle text-success';
         case 'warning': return 'fas fa-exclamation-triangle text-warning';
